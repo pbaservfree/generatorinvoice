@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Generator - partnerbisnis</title>
+    <!-- Memuat Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Google Font (Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Mengatur font default ke Inter */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* Latar belakang abu-abu muda */
+        }
+
+        /* Styling untuk placeholder pada [contenteditable] */
+        [contenteditable="true"]:empty:before {
+            content: attr(data-placeholder);
+            color: #9ca3af; /* text-gray-400 */
+            font-style: italic;
+        }
+
+        /* Menghilangkan outline saat mengedit */
+        [contenteditable="true"]:focus {
+            outline: none;
+            border-color: #3b82f6; /* border-blue-500 */
+            box-shadow: 0 0 0 1px #3b82f6;
+        }
+        
+        /* Style untuk input logo */
+        #logo-container {
+            min-height: 80px;
+            min-width: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px dashed #d1d5db; /* border-gray-300 */
+            border-radius: 0.75rem; /* rounded-xl */
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        #logo-container:hover {
+            background-color: #f9fafb; /* bg-gray-50 */
+        }
+        
+        #logo-container img {
+            max-height: 100px;
+            max-width: 250px;
+            object-fit: contain;
+        }
+        
+        /* CSS Khusus untuk Cetak (Print) */
+        @media print {
+            body {
+                background-color: #ffffff;
+                -webkit-print-color-adjust: exact;
+                color-adjust: exact;
+            }
+            
+            /* Sembunyikan tombol kontrol saat mencetak */
+            #controls {
+                display: none !important;
+            }
+            
+            /* Hapus bayangan, border, dan atur margin untuk invoice */
+            #invoice {
+                box-shadow: none !important;
+                border: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                max-width: 100% !important;
+                border-radius: 0 !important;
+            }
+            
+            /* Sembunyikan area upload logo jika sudah ada logo */
+            #logo-container {
+                border: none !important;
+            }
+            
+            /* Sembunyikan tombol hapus item */
+            .remove-item {
+                display: none !important;
+            }
+            
+            /* Pastikan [contenteditable] tidak terlihat seperti bisa diedit */
+            [contenteditable="true"] {
+                border-color: transparent !important;
+                box-shadow: none !important;
+                padding-left: 0.25rem;
+                padding-right: 0.25rem;
+            }
+            
+            /* Mencegah halaman terpotong di tengah elemen */
+            tr, td, th {
+                page-break-inside: avoid !important;
+            }
+            
+            thead {
+                display: table-header-group; /* Pastikan header tabel muncul di setiap halaman */
+            }
+
+            @page {
+                size: A4;
+                margin: 1.5cm;
+            }
+        }
+    </style>
+</head>
+<body class="p-8 md:p-12">
+
+    <!-- Tombol Kontrol (Hanya terlihat di layar) -->
+    <div id="controls" class="max-w-5xl mx-auto mb-6 flex justify-end">
+        <button id="print-button" class="bg-blue-600 text-white font-semibold py-2 px-6 rounded-xl shadow-md hover:bg-blue-700 transition duration-300">
+            Cetak / Simpan ke PDF
+        </button>
+    </div>
+
+    <!-- Kontainer Invoice -->
+    <div id="invoice" class="max-w-5xl mx-auto bg-white p-10 md:p-16 rounded-2xl shadow-xl">
+        
+        <!-- Header: Logo dan Judul Invoice -->
+        <header class="flex flex-col md:flex-row justify-between items-start pb-10 border-b border-gray-200">
+            <!-- Bagian Logo Uploader -->
+            <div class="w-full md:w-1/2 mb-6 md:mb-0">
+                <input type="file" id="logo-upload" accept="image/*" class="hidden">
+                <label for="logo-upload" id="logo-container" class="text-gray-500 text-center p-4">
+                    <span>Klik untuk unggah logo</span>
+                </label>
+            </div>
+            
+            <!-- Bagian Judul dan No. Invoice -->
+            <div class="w-full md:w-1/2 flex flex-col items-start md:items-end">
+                <h1 class="text-3xl md:text-4xl font-bold text-gray-800 mb-2">INVOICE</h1>
+                <div class="flex items-center text-gray-600">
+                    <span class="font-semibold mr-2">No. Invoice:</span>
+                    <span contenteditable="true" data-placeholder="INV-001" class="editable-field p-1 rounded-lg min-w-[100px] text-left md:text-right"></span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Detail: Dari, Untuk, dan Tanggal -->
+        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 mt-10">
+            <!-- DARI (Bill From) -->
+            <div>
+                <h2 class="text-sm font-semibold text-gray-500 uppercase mb-3">DARI:</h2>
+                <div contenteditable="true" data-placeholder="[Nama Perusahaan Anda]" class="editable-field text-lg font-bold text-gray-800 p-1 rounded-lg"></div>
+                <div contenteditable="true" data-placeholder="[Alamat Perusahaan]" class="editable-field text-gray-600 mt-1 p-1 rounded-lg"></div>
+                <div contenteditable="true" data-placeholder="[Email, No. Telepon]" class="editable-field text-gray-600 mt-1 p-1 rounded-lg"></div>
+            </div>
+            
+            <!-- UNTUK (Bill To) -->
+            <div>
+                <h2 class="text-sm font-semibold text-gray-500 uppercase mb-3">UNTUK:</h2>
+                <div contenteditable="true" data-placeholder="[Nama Klien]" class="editable-field text-lg font-bold text-gray-800 p-1 rounded-lg"></div>
+                <div contenteditable="true" data-placeholder="[Alamat Klien]" class="editable-field text-gray-600 mt-1 p-1 rounded-lg"></div>
+                <div contenteditable="true" data-placeholder="[Email Klien]" class="editable-field text-gray-600 mt-1 p-1 rounded-lg"></div>
+            </div>
+            
+            <!-- TANGGAL (Dates) -->
+            <div class="md:ml-auto">
+                <h2 class="text-sm font-semibold text-gray-500 uppercase mb-3">DETAIL:</h2>
+                <div class="flex items-center mb-2">
+                    <span class="font-semibold text-gray-700 w-32">Tanggal Terbit:</span>
+                    <div contenteditable="true" data-placeholder="[DD/MM/YYYY]" class="editable-field text-gray-700 p-1 rounded-lg w-full"></div>
+                </div>
+                <div class="flex items-center">
+                    <span class="font-semibold text-gray-700 w-32">Jatuh Tempo:</span>
+                    <div contenteditable="true" data-placeholder="[DD/MM/YYYY]" class="editable-field text-gray-700 p-1 rounded-lg w-full"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tabel Item -->
+        <section class="mt-12">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="bg-gray-100 text-sm font-semibold text-gray-600 uppercase">
+                            <th class="p-4 rounded-l-xl">Deskripsi</th>
+                            <th class="p-4 w-24 text-center">Jumlah</th>
+                            <th class="p-4 w-32 text-right">Harga</th>
+                            <th class="p-4 w-28 text-right">Diskon</th> <!-- KOLOM BARU -->
+                            <th class="p-4 w-32 text-right">Total</th>
+                            <th class="p-4 w-10 rounded-r-xl"></th> <!-- Kolom untuk tombol hapus -->
+                        </tr>
+                    </thead>
+                    <tbody id="item-list">
+                        <!-- Baris item akan ditambahkan oleh JS -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Tombol Tambah Item -->
+            <button id="add-item-btn" class="mt-4 bg-blue-100 text-blue-700 font-semibold py-2 px-4 rounded-xl hover:bg-blue-200 transition text-sm">
+                + Tambah Item
+            </button>
+        </section>
+
+        <!-- Total -->
+        <section class="mt-10 flex justify-end">
+            <div class="w-full md:w-1/2 lg:w-1/3">
+                
+                <!-- STATUS PEMBAYARAN BARU -->
+                <div class="mb-4">
+                    <h2 class="text-sm font-semibold text-gray-500 uppercase mb-2 text-right">Status</h2>
+                    <div contenteditable="true" data-placeholder="BELUM LUNAS" class="editable-field text-xl font-bold text-gray-800 p-2 rounded-xl border border-gray-200 text-right"></div>
+                </div>
+                
+                <div class="space-y-3">
+                    <div class="flex justify-between text-gray-700">
+                        <span>Subtotal</span>
+                        <span id="subtotal">Rp0,00</span>
+                    </div>
+                    <!-- DISKON GLOBAL BARU -->
+                    <div class="flex justify-between items-center text-gray-700">
+                        <span>Diskon Global</span>
+                        <span contenteditable="true" data-placeholder="Rp0,00" id="overall-discount" class="editable-field p-1 rounded-lg min-w-[100px] text-right">Rp0,00</span>
+                    </div>
+                    <div class="flex justify-between items-center text-gray-700">
+                        <span>Pajak (<span contenteditable="true" id="tax-rate" class="editable-field p-1 rounded-lg min-w-[30px] text-center">11</span>%)</span>
+                        <span id="tax-amount">Rp0,00</span>
+                    </div>
+                    <div class="flex justify-between text-xl font-bold text-gray-900 border-t pt-3 mt-2">
+                        <span>TOTAL</span>
+                        <span id="total-amount">Rp0,00</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Catatan / Terms -->
+        <section class="mt-12">
+            <h2 class="text-sm font-semibold text-gray-500 uppercase mb-3">Catatan & Syarat Ketentuan</h2>
+            <div contenteditable="true" data-placeholder="Tuliskan catatan atau detail pembayaran di sini..." class="editable-field text-gray-600 text-sm p-3 rounded-xl border border-gray-200 min-h-[100px]"></div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="mt-16 text-center text-xs text-gray-400">
+            Generator invoice oleh <a href="#" class="text-blue-600 hover:underline">partnerbisnis</a>
+        </footer>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const itemList = document.getElementById('item-list');
+            const addItemBtn = document.getElementById('add-item-btn');
+            const logoUpload = document.getElementById('logo-upload');
+            const logoContainer = document.getElementById('logo-container');
+            const printButton = document.getElementById('print-button');
+
+            // --- Fungsi Bantuan ---
+            
+            /**
+             * Memformat angka menjadi mata uang Rupiah (IDR)
+             * @param {number} amount - Angka yang akan diformat
+             * @returns {string} - String mata uang yang diformat
+             */
+            function formatCurrency(amount) {
+                return 'Rp' + amount.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            /**
+             * Mengurai nilai mata uang (dari 'Rp1.234,56' menjadi 1234.56)
+             * @param {string} currencyString - String mata uang
+             * @returns {number} - Angka
+             */
+            function parseCurrency(currencyString) {
+                // Hapus 'Rp', spasi, dan ganti ',' dengan '.'
+                const cleaned = (currencyString || '0')
+                    .replace(/Rp/g, '')
+                    .replace(/\./g, '') // Hapus pemisah ribuan
+                    .replace(/,/g, '.')  // Ganti koma desimal
+                    .trim();
+                return parseFloat(cleaned) || 0;
+            }
+
+            // --- Fungsi Utama ---
+
+            /**
+             * Menghitung dan memperbarui semua total (baris, subtotal, pajak, total)
+             */
+            function updateTotals() {
+                let subtotal = 0;
+                
+                // Iterasi setiap baris item
+                itemList.querySelectorAll('tr').forEach(row => {
+                    const qtyEl = row.querySelector('.qty');
+                    const priceEl = row.querySelector('.price');
+                    const discountEl = row.querySelector('.discount'); // BARU
+                    const rowTotalEl = row.querySelector('.row-total');
+                    
+                    const qty = parseFloat(qtyEl.textContent) || 0;
+                    const price = parseCurrency(priceEl.textContent); // Gunakan parseCurrency untuk harga
+                    const discount = parseCurrency(discountEl.textContent); // BARU
+                    
+                    const rowTotal = (qty * price) - discount; // DIMODIFIKASI
+                    rowTotalEl.textContent = formatCurrency(rowTotal);
+                    subtotal += rowTotal;
+                });
+
+                // Update Subtotal
+                document.getElementById('subtotal').textContent = formatCurrency(subtotal);
+                
+                // BARU: Ambil Diskon Global
+                const overallDiscountEl = document.getElementById('overall-discount');
+                const overallDiscount = parseCurrency(overallDiscountEl.textContent);
+                
+                // BARU: Hitung Subtotal setelah diskon global
+                const subtotalAfterDiscount = subtotal - overallDiscount;
+                
+                // Hitung Pajak
+                const taxRateEl = document.getElementById('tax-rate');
+                const taxRate = parseFloat(taxRateEl.textContent) || 0;
+                const taxAmount = subtotalAfterDiscount * (taxRate / 100); // DIMODIFIKASI (dari subtotalAfterDiscount)
+                document.getElementById('tax-amount').textContent = formatCurrency(taxAmount);
+
+                // Update Total Keseluruhan
+                const totalAmount = subtotalAfterDiscount + taxAmount; // DIMODIFIKASI
+                document.getElementById('total-amount').textContent = formatCurrency(totalAmount);
+            }
+
+            /**
+             * Menambahkan baris item baru ke tabel
+             */
+            function addNewItemRow() {
+                const tr = document.createElement('tr');
+                tr.className = 'border-b border-gray-100';
+                tr.innerHTML = `
+                    <td class="p-4">
+                        <div contenteditable="true" data-placeholder="Nama Item" class="editable-field p-1 rounded-lg"></div>
+                    </td>
+                    <td class="p-4 w-24 text-center">
+                        <span contenteditable="true" data-placeholder="1" class="qty editable-field p-1 rounded-lg w-full inline-block">1</span>
+                    </td>
+                    <td class="p-4 w-32 text-right">
+                        <span contenteditable="true" data-placeholder="Rp0,00" class="price editable-field p-1 rounded-lg w-full inline-block">Rp0,00</span>
+                    </td>
+                    <!-- SEL BARU UNTUK DISKON ITEM -->
+                    <td class="p-4 w-28 text-right">
+                        <span contenteditable="true" data-placeholder="Rp0,00" class="discount editable-field p-1 rounded-lg w-full inline-block">Rp0,00</span>
+                    </td>
+                    <td class="p-4 w-32 text-right font-medium text-gray-800">
+                        <span class="row-total">Rp0,00</span>
+                    </td>
+                    <td class="p-4 w-10 text-center">
+                        <button class="remove-item text-red-500 hover:text-red-700 font-bold">×</button>
+                    </td>
+                `;
+                itemList.appendChild(tr);
+            }
+
+            // --- Event Listeners ---
+
+            // Tambah item baru
+            addItemBtn.addEventListener('click', () => {
+                addNewItemRow();
+                updateTotals();
+            });
+
+            // Hapus item (menggunakan event delegation)
+            itemList.addEventListener('click', (e) => {
+                if (e.target.classList.contains('remove-item')) {
+                    e.target.closest('tr').remove();
+                    updateTotals();
+                }
+            });
+
+            // Update total saat ada input di [contenteditable]
+            document.getElementById('invoice').addEventListener('input', (e) => {
+                if (e.target.classList.contains('qty') || 
+                    e.target.classList.contains('price') || 
+                    e.target.classList.contains('discount') || // BARU
+                    e.target.id === 'overall-discount' || // BARU
+                    e.target.id === 'tax-rate') {
+                    
+                    // Bersihkan non-angka kecuali koma (untuk desimal)
+                    if (e.target.classList.contains('price') || 
+                        e.target.classList.contains('discount') || // BARU
+                        e.target.id === 'overall-discount') { // BARU
+                        // Biarkan format mata uang, akan diparsing saat kalkulasi
+                    } else {
+                        e.target.textContent = e.target.textContent.replace(/[^0-9.,]/g, '');
+                    }
+                    updateTotals();
+                }
+            });
+
+            // Format ulang harga saat selesai mengedit (blur)
+            document.getElementById('invoice').addEventListener('blur', (e) => {
+                if (e.target.classList.contains('price') || 
+                    e.target.classList.contains('discount') || // BARU
+                    e.target.id === 'overall-discount') { // BARU
+                    
+                    const val = parseCurrency(e.target.textContent);
+                    e.target.textContent = formatCurrency(val);
+                    updateTotals();
+                }
+            }, true); // Gunakan capture phase
+
+            // Unggah Logo
+            logoUpload.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        logoContainer.innerHTML = `<img src="${event.target.result}" alt="Logo Perusahaan">`;
+                        logoContainer.style.border = 'none';
+                        logoContainer.style.padding = '0';
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // Cetak / Simpan PDF
+            printButton.addEventListener('click', () => {
+                window.print();
+            });
+
+            // Tambahkan satu baris item saat pertama kali dimuat
+            addNewItemRow();
+        });
+    </script>
+
+</body>
+</html>
